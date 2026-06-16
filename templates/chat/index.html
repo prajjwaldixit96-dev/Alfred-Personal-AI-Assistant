@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Alfred AI — Master Prajjwal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#09090b;
+  --surface:#111113;
+  --surface2:#18181b;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.12);
+  --text:#e4e4e7;
+  --text2:#a1a1aa;
+  --text3:#52525b;
+  --accent:#f4f4f5;
+  --glow:rgba(255,255,255,0.06);
+  --blue:#3b82f6;
+  --blue-dim:rgba(59,130,246,0.15);
+  --green:#22c55e;
+  --green-dim:rgba(34,197,94,0.12);
+  --amber:#f59e0b;
+  --red:#ef4444;
+}
+
+html,body{width:100%;height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow:hidden}
+
+/* ── GRID ── */
+#shell{
+  display:grid;
+  grid-template-columns:260px 1fr 240px;
+  grid-template-rows:56px 1fr 48px;
+  width:100vw;height:100vh;
+}
+
+/* ── TOPBAR ── */
+#topbar{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:20;
+}
+.tb-left,.tb-right{display:flex;align-items:center;gap:16px;flex:1}
+.tb-right{justify-content:flex-end}
+
+.pill{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:20px;padding:4px 10px;
+  font-size:11px;font-family:'JetBrains Mono',monospace;
+  color:var(--text2);letter-spacing:0.5px;
+}
+.pill-dot{width:5px;height:5px;border-radius:50%}
+.pill-dot.green{background:var(--green);box-shadow:0 0 6px var(--green)}
+.pill-dot.blue{background:var(--blue);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:0.4}50%{opacity:1}}
+
+.brand{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;
+  letter-spacing:6px;color:#fff;
+  text-align:center;
+}
+.brand-sub{font-size:10px;letter-spacing:3px;color:var(--text3);font-family:'JetBrains Mono',monospace;text-align:center;margin-top:1px}
+
+.clr-btn{
+  background:transparent;border:1px solid var(--border2);
+  color:var(--text2);font-size:11px;font-family:'JetBrains Mono',monospace;
+  letter-spacing:1px;padding:5px 12px;border-radius:6px;cursor:pointer;
+  transition:all .2s;
+}
+.clr-btn:hover{border-color:rgba(255,255,255,0.25);color:#fff;background:var(--surface2)}
+
+/* ── LEFT PANEL ── */
+#left{
+  grid-column:1;grid-row:2;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+.sec{padding:14px 16px;border-bottom:1px solid var(--border)}
+.sec:last-child{border-bottom:none;flex:1}
+.sec-label{
+  font-size:9px;letter-spacing:3px;color:var(--text3);font-family:'JetBrains Mono',monospace;
+  margin-bottom:12px;
+}
+
+/* Gauges */
+.gauges{display:flex;gap:12px;justify-content:center}
+.gauge-card{
+  flex:1;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.gauge-ring{position:relative;width:72px;height:72px}
+.gauge-ring canvas{position:absolute;inset:0}
+.gauge-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge-num{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:#fff;line-height:1}
+.gauge-unit{font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+.gauge-name{font-size:10px;color:var(--text2);font-family:'JetBrains Mono',monospace;letter-spacing:1px}
+
+/* Bars */
+.bar-item{margin-bottom:10px}
+.bar-item:last-child{margin-bottom:0}
+.bar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.bar-key{font-size:10px;color:var(--text2);letter-spacing:1px}
+.bar-pct{font-size:10px;color:var(--text2);font-family:'JetBrains Mono',monospace}
+.bar-track{height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width 1s ease;position:relative}
+.bar-fill.w{background:linear-gradient(90deg,rgba(59,130,246,0.6),rgba(99,160,255,0.9))}
+.bar-fill.g{background:linear-gradient(90deg,rgba(34,197,94,0.6),rgba(74,222,128,0.9))}
+.bar-fill.a{background:linear-gradient(90deg,rgba(245,158,11,0.6),rgba(252,196,80,0.9))}
+.bar-fill.r{background:linear-gradient(90deg,rgba(239,68,68,0.5),rgba(248,113,113,0.8))}
+
+/* Status grid */
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat-cell{
+  background:var(--surface2);border:1px solid var(--border);border-radius:7px;
+  padding:8px 10px;
+}
+.stat-key{font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:3px}
+.stat-val{font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:500}
+.stat-val.ok{color:var(--green)}
+.stat-val.warn{color:var(--amber)}
+.stat-val.info{color:var(--blue)}
+
+/* Waveform */
+.wave-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0}
+
+/* ── CENTER ── */
+#center{
+  grid-column:2;grid-row:2;
+  display:flex;flex-direction:column;
+  border-left:1px solid var(--border);
+  border-right:1px solid var(--border);
+  background:var(--bg);
+  position:relative;
+  min-height:0;
+  overflow:hidden;
+}
+
+/* Idle ring */
+#idle-ring{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:220px;height:220px;
+  pointer-events:none;z-index:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.iring{
+  position:absolute;border-radius:50%;
+  border:1px solid var(--border2);
+  animation:irot var(--d,20s) linear infinite var(--dir,normal);
+}
+.iring::after{
+  content:'';position:absolute;width:6px;height:6px;border-radius:50%;
+  background:var(--blue);box-shadow:0 0 8px var(--blue);
+  top:-3px;left:50%;transform:translateX(-50%);
+}
+@keyframes irot{to{transform:translate(-50%,-50%) rotate(360deg)}}
+/* override for centered rings */
+.iring{top:50%;left:50%;transform:translate(-50%,-50%)}
+@keyframes irot2{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes irot3{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+
+/* Chat */
+#chat-scroll{
+  flex:1;min-height:0;overflow-y:auto;padding:20px;
+  scroll-behavior:smooth;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  position:relative;z-index:2;
+}
+#chat-scroll::-webkit-scrollbar{width:3px}
+#chat-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* Welcome */
+.welcome-area{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 20px 20px;
+}
+.welcome-logo{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:3rem;
+  letter-spacing:16px;color:rgba(255,255,255,0.05);
+  margin-bottom:20px;
+}
+.welcome-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:30px;padding:6px 16px;
+  font-size:11px;letter-spacing:2px;color:var(--text3);
+  font-family:'JetBrains Mono',monospace;
+}
+
+/* Messages */
+.msg{display:flex;margin-bottom:16px;animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{justify-content:flex-end}
+.msg.alfred{justify-content:flex-start;align-items:flex-start;gap:10px}
+
+.alfred-avatar{
+  width:30px;height:30px;border-radius:50%;
+  border:1px solid var(--border2);
+  background:var(--surface2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-family:'Syne',sans-serif;font-weight:800;
+  color:var(--text2);flex-shrink:0;margin-top:2px;
+}
+
+.bubble{
+  max-width:72%;padding:12px 16px;
+  font-size:14px;line-height:1.75;
+  white-space:pre-wrap;word-break:break-word;
+}
+.msg.user .bubble{
+  background:var(--surface2);
+  border:1px solid var(--border2);
+  border-radius:14px 14px 4px 14px;
+  color:var(--text);
+}
+.msg.alfred .bubble{
+  background:transparent;
+  border:1px solid var(--border);
+  border-radius:4px 14px 14px 14px;
+  color:var(--text2);
+}
+.msg.alfred .bubble strong{color:var(--text)}
+
+/* Typing */
+#typing{display:none;padding:0 20px 12px;position:relative;z-index:2}
+.typing-inner{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--border);border-radius:10px;
+  padding:9px 14px;
+  font-size:11px;letter-spacing:2px;color:var(--text3);
+  font-family:'JetBrains Mono',monospace;
+}
+.tdots{display:flex;gap:4px;align-items:center}
+.tdots span{
+  width:5px;height:5px;border-radius:50%;background:var(--blue);
+  animation:td 1.2s ease-in-out infinite;
+}
+.tdots span:nth-child(2){animation-delay:.2s}
+.tdots span:nth-child(3){animation-delay:.4s}
+@keyframes td{0%,80%,100%{opacity:.15;transform:scale(.7)}40%{opacity:1;transform:scale(1.2)}}
+
+/* Input */
+#input-zone{
+  padding:12px 16px;
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  position:relative;z-index:10;
+}
+.input-label{
+  display:flex;justify-content:space-between;
+  font-size:9px;letter-spacing:2px;color:var(--text3);
+  font-family:'JetBrains Mono',monospace;
+  margin-bottom:8px;
+}
+#vbar{
+  font-size:10px;letter-spacing:2px;color:var(--blue);
+  font-family:'JetBrains Mono',monospace;
+  margin-bottom:6px;display:none;
+}
+#vbar.show{display:block}
+
+.input-row{display:flex;gap:8px;align-items:center}
+
+.mic-btn{
+  width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--border2);background:var(--surface2);
+  color:var(--text2);cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;flex-shrink:0;
+}
+.mic-btn:hover{border-color:rgba(255,255,255,0.25);color:#fff}
+.mic-btn.listening{border-color:var(--blue);color:var(--blue);background:var(--blue-dim)}
+
+.main-input{
+  flex:1;height:40px;
+  background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;
+  color:#fff;font-family:'Inter',sans-serif;font-size:14px;
+  padding:0 14px;outline:none;
+  transition:border-color .2s;
+}
+.main-input:focus{border-color:var(--border2)}
+.main-input::placeholder{color:var(--text3);font-size:13px}
+.main-input:disabled{opacity:.3}
+
+.send-btn{
+  height:40px;padding:0 20px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid var(--border2);border-radius:8px;
+  color:var(--text);font-size:12px;font-family:'JetBrains Mono',monospace;
+  letter-spacing:2px;cursor:pointer;flex-shrink:0;
+  transition:all .2s;
+}
+.send-btn:hover{background:rgba(255,255,255,0.13);border-color:rgba(255,255,255,0.22);color:#fff}
+.send-btn:disabled{opacity:.15;cursor:not-allowed}
+
+.input-footer{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:7px;font-size:9px;letter-spacing:1px;color:var(--text3);
+  font-family:'JetBrains Mono',monospace;
+}
+.stop-btn{
+  display:none;background:transparent;border:1px solid rgba(239,68,68,0.25);
+  color:rgba(239,68,68,0.5);font-family:'JetBrains Mono',monospace;
+  font-size:9px;letter-spacing:1px;padding:3px 10px;border-radius:4px;cursor:pointer;
+  transition:all .2s;
+}
+.stop-btn.show{display:block}
+.stop-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* ── RIGHT PANEL ── */
+#right{
+  grid-column:3;grid-row:2;
+  background:var(--surface);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* Clock */
+.clock-block{
+  padding:16px;border-bottom:1px solid var(--border);
+  text-align:center;
+}
+.clock-time{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:2rem;
+  color:#fff;letter-spacing:4px;line-height:1;
+}
+.clock-date{font-size:10px;letter-spacing:2px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:4px}
+
+/* Env */
+.env-block{padding:12px 16px;border-bottom:1px solid var(--border)}
+.env-row{display:flex;align-items:flex-end;gap:12px}
+.env-temp{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:1.8rem;
+  color:#fff;line-height:1;
+}
+.env-unit{font-size:10px;color:var(--text3);margin-left:2px}
+.env-bars{display:flex;align-items:flex-end;gap:3px;height:22px}
+.env-bar{width:5px;background:var(--border2);border-radius:2px}
+.env-bar:nth-child(1){height:6px}
+.env-bar:nth-child(2){height:10px}
+.env-bar:nth-child(3){height:14px}
+.env-bar:nth-child(4){height:18px;background:rgba(59,130,246,0.5)}
+.env-bar:nth-child(5){height:22px;background:rgba(59,130,246,0.8)}
+.env-desc{font-size:10px;color:var(--text2);margin-top:6px;letter-spacing:1px}
+
+/* Activity log */
+.log-block{flex:1;overflow-y:auto;padding:12px 16px;border-bottom:1px solid var(--border)}
+.log-block::-webkit-scrollbar{width:2px}
+.log-block::-webkit-scrollbar-thumb{background:var(--border)}
+.log-entry{
+  display:flex;gap:8px;padding:5px 0;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+  animation:fadeUp .3s ease both;
+}
+.log-entry:last-child{border-bottom:none}
+.log-t{font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;flex-shrink:0;padding-top:1px}
+.log-m{font-size:10px;color:var(--text2);line-height:1.5}
+
+/* Network */
+.net-block{padding:12px 16px;border-bottom:1px solid var(--border)}
+.net-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.net-item{text-align:center}
+.net-key{font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:3px;font-family:'JetBrains Mono',monospace}
+.net-val{font-size:12px;color:var(--text2);font-family:'JetBrains Mono',monospace}
+.net-val.on{color:var(--green)}
+
+/* Radar */
+.radar-block{padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+
+/* ── FOOTER ── */
+#footer{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  background:var(--surface);border-top:1px solid var(--border);
+  font-size:10px;letter-spacing:2px;color:var(--text3);
+  font-family:'JetBrains Mono',monospace;
+}
+.ft-item{display:flex;align-items:center;gap:6px}
+.ft-dot{width:3px;height:3px;border-radius:50%;background:var(--border2)}
+</style>
+</head>
+<body>
+
+<div id="shell">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="tb-left">
+      <div class="pill"><div class="pill-dot green"></div>SYSTEM ONLINE</div>
+      <div class="pill"><div class="pill-dot blue"></div>ENCRYPTED</div>
+      <div class="pill">UPLINK 98.4%</div>
+    </div>
+    <div>
+      <div class="brand">ALFRED</div>
+      <div class="brand-sub">PERSONAL AI · NEURAL LINK ACTIVE</div>
+    </div>
+    <div class="tb-right">
+      <div class="pill" id="headerClock">--:--:--</div>
+      <div class="pill">ALFRED MODE</div>
+      <button class="clr-btn" onclick="clearChat()">⌫ CLEAR</button>
+    </div>
+  </div>
+
+  <!-- LEFT PANEL -->
+  <div id="left">
+
+    <div class="sec">
+      <div class="sec-label">NEURAL METRICS</div>
+      <div class="gauges">
+        <div class="gauge-card">
+          <div class="gauge-ring">
+            <canvas id="gc1" width="72" height="72"></canvas>
+            <div class="gauge-center">
+              <div class="gauge-num" id="cpuVal">0</div>
+              <div class="gauge-unit">%</div>
+            </div>
+          </div>
+          <div class="gauge-name">CPU</div>
+        </div>
+        <div class="gauge-card">
+          <div class="gauge-ring">
+            <canvas id="gc2" width="72" height="72"></canvas>
+            <div class="gauge-center">
+              <div class="gauge-num" id="ramVal">0</div>
+              <div class="gauge-unit">%</div>
+            </div>
+          </div>
+          <div class="gauge-name">RAM</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">POWER CELLS</div>
+      <div class="bar-item">
+        <div class="bar-top"><span class="bar-key">ENERGY</span><span class="bar-val">87%</span></div>
+        <div class="bar-track"><div class="bar-fill w" id="b1" style="width:87%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-top"><span class="bar-key">SHIELD</span><span class="bar-val">62%</span></div>
+        <div class="bar-track"><div class="bar-fill g" id="b2" style="width:62%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-top"><span class="bar-key">SIGNAL</span><span class="bar-val">94%</span></div>
+        <div class="bar-track"><div class="bar-fill w" id="b3" style="width:94%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-top"><span class="bar-key">CACHE</span><span class="bar-val">41%</span></div>
+        <div class="bar-track"><div class="bar-fill a" id="b4" style="width:41%"></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-label">SYSTEM STATUS</div>
+      <div class="status-grid">
+        <div class="stat-cell"><div class="stat-key">FIREWALL</div><div class="stat-val ok">ACTIVE</div></div>
+        <div class="stat-cell"><div class="stat-key">ENCRYPT</div><div class="stat-val ok">AES-256</div></div>
+        <div class="stat-cell"><div class="stat-key">VPN</div><div class="stat-val ok">SECURED</div></div>
+        <div class="stat-cell"><div class="stat-key">AI CORE</div><div class="stat-val ok">ONLINE</div></div>
+        <div class="stat-cell"><div class="stat-key">UPLINK</div><div class="stat-val warn">PEAK</div></div>
+        <div class="stat-cell"><div class="stat-key">SENSORS</div><div class="stat-val info">NOMINAL</div></div>
+      </div>
+    </div>
+
+    <div class="sec" style="border-bottom:none">
+      <div class="sec-label">VOICE SIGNATURE</div>
+      <div class="wave-wrap">
+        <canvas id="waveCanvas" width="228" height="36"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CENTER -->
+  <div id="center">
+
+    <div id="idle-ring">
+      <div class="iring" style="width:90px;height:90px;animation:irot2 8s linear infinite normal"></div>
+      <div class="iring" style="width:130px;height:130px;animation:irot2 14s linear infinite reverse;--dir:reverse"></div>
+      <div class="iring" style="width:175px;height:175px;animation:irot2 22s linear infinite normal"></div>
+    </div>
+
+    <style>
+      @keyframes irot2{
+        from{transform:translate(-50%,-50%) rotate(0deg)}
+        to{transform:translate(-50%,-50%) rotate(360deg)}
+      }
+    </style>
+
+    <div id="chat-scroll">
+      {% for msg in messages %}
+        {% if msg.role == 'user' %}
+          <div class="msg user"><div class="bubble">{{ msg.content }}</div></div>
+        {% else %}
+          <div class="msg alfred">
+            <div class="alfred-avatar">A</div>
+            <div class="bubble">{{ msg.content }}</div>
+          </div>
+        {% endif %}
+      {% endfor %}
+
+      {% if not messages %}
+      <div class="welcome-area">
+        <div class="welcome-logo">A</div>
+        <div class="welcome-badge"><div class="pill-dot green" style="width:5px;height:5px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e"></div>NEURAL LINK ESTABLISHED</div>
+      </div>
+      <div class="msg alfred">
+        <div class="alfred-avatar">A</div>
+        <div class="bubble">Good day, Master Prajjwal.
+
+I am Alfred — your personal AI construct. All systems are fully operational and standing by.
+
+What shall we accomplish today? Coding, research, planning, or simply a conversation — I am at your command.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div id="typing">
+      <div class="typing-inner">
+        PROCESSING <div class="tdots"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+
+    <div id="input-zone">
+      <div class="input-label">
+        <span>◈ INPUT TERMINAL</span>
+        <span id="inputClock">--:--:--</span>
+      </div>
+      <div id="vbar">◈ VOICE COMMAND ACTIVE...</div>
+      <div class="input-row">
+        <button class="mic-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
+        <input type="text" class="main-input" id="userInput"
+               placeholder="Enter command, Master Prajjwal..."
+               onkeypress="handleKey(event)" autocomplete="off">
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">SEND</button>
+      </div>
+      <div class="input-footer">
+        <span>CHROME REQUIRED FOR VOICE · ALFRED SPEAKS AUTOMATICALLY</span>
+        <button class="stop-btn" id="stopBtn" onclick="stopSpeak()">⏹ SILENCE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right">
+
+    <div class="clock-block">
+      <div class="clock-time" id="bigClock">00:00</div>
+      <div class="clock-date" id="bigDate">LOADING...</div>
+    </div>
+
+    <div class="env-block sec">
+      <div class="sec-label">ENVIRONMENT</div>
+      <div class="env-row">
+        <div>
+          <span class="env-temp" id="tempVal">--</span><span class="env-unit">°C</span>
+        </div>
+        <div class="env-bars">
+          <div class="env-bar"></div><div class="env-bar"></div>
+          <div class="env-bar"></div><div class="env-bar"></div><div class="env-bar"></div>
+        </div>
+      </div>
+      <div class="env-desc" id="weatherDesc">SCANNING ENVIRONMENT...</div>
+    </div>
+
+    <div class="log-block">
+      <div class="sec-label">ACTIVITY LOG</div>
+      <div id="logList">
+        <div class="log-entry"><span class="log-t">INIT</span><span class="log-m">System boot sequence complete</span></div>
+        <div class="log-entry"><span class="log-t">00:00</span><span class="log-m">Neural link established</span></div>
+        <div class="log-entry"><span class="log-t">00:01</span><span class="log-m">Voice synthesis ready</span></div>
+        <div class="log-entry"><span class="log-t">00:01</span><span class="log-m">Encryption AES-256 active</span></div>
+        <div class="log-entry"><span class="log-t">00:02</span><span class="log-m">Awaiting master command</span></div>
+      </div>
+    </div>
+
+    <div class="net-block">
+      <div class="sec-label">NETWORK NODE</div>
+      <div class="net-grid">
+        <div class="net-item"><div class="net-key">LATENCY</div><div class="net-val" id="netLat">—</div></div>
+        <div class="net-item"><div class="net-key">PACKETS</div><div class="net-val on" id="netPkt">—</div></div>
+        <div class="net-item"><div class="net-key">UPTIME</div><div class="net-val on" id="uptime">00:00</div></div>
+      </div>
+    </div>
+
+    <div class="radar-block">
+      <div class="sec-label">RADAR SWEEP</div>
+      <canvas id="radarCanvas" width="110" height="110"></canvas>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div id="footer">
+    <div class="ft-item"><div class="ft-dot"></div>ALFRED v3.0.1</div>
+    <div class="ft-item"><div class="ft-dot"></div>MASTER: PRAJJWAL</div>
+    <div class="ft-item"><div class="ft-dot"></div>NODE: BATCAVE-PRIMARY</div>
+    <div class="ft-item"><div class="ft-dot"></div>PROTOCOL: ACTIVE</div>
+    <div class="ft-item"><div class="ft-dot"></div><span id="footerClock">--:--:--</span></div>
+  </div>
+
+</div>
+
+<script>
+/* ── GAUGES ── */
+function drawGauge(id,val,color){
+  const c=document.getElementById(id);
+  const ctx=c.getContext('2d');
+  const cx=36,cy=36,r=28;
+  ctx.clearRect(0,0,72,72);
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.75,Math.PI*2.25);
+  ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();
+  if(val>0){
+    ctx.beginPath();ctx.arc(cx,cy,r,Math.PI*.75,Math.PI*.75+(Math.PI*1.5)*(val/100));
+    ctx.strokeStyle=color;ctx.lineWidth=4;ctx.lineCap='round';ctx.stroke();
+  }
+}
+
+let cpuV=72,ramV=58,cpuTgt=72,ramTgt=58;
+function animGauges(){
+  cpuTgt+=(Math.random()-.5)*8;cpuTgt=Math.max(20,Math.min(95,cpuTgt));
+  ramTgt+=(Math.random()-.5)*5;ramTgt=Math.max(30,Math.min(85,ramTgt));
+  cpuV+=(cpuTgt-cpuV)*.06;ramV+=(ramTgt-ramV)*.06;
+  drawGauge('gc1',Math.round(cpuV),'rgba(59,130,246,0.9)');
+  drawGauge('gc2',Math.round(ramV),'rgba(34,197,94,0.9)');
+  document.getElementById('cpuVal').textContent=Math.round(cpuV);
+  document.getElementById('ramVal').textContent=Math.round(ramV);
+  setTimeout(animGauges,200);
+}
+animGauges();
+
+/* ── BARS ── */
+const barTgts={b1:87,b2:62,b3:94,b4:41};
+function animBars(){
+  Object.keys(barTgts).forEach(id=>{
+    barTgts[id]=Math.max(5,Math.min(99,barTgts[id]+(Math.random()-.5)*3));
+    const el=document.getElementById(id);
+    if(el)el.style.width=barTgts[id].toFixed(0)+'%';
+    const p=el&&el.closest('.bar-item')&&el.closest('.bar-item').querySelector('.bar-val');
+    if(p)p.textContent=barTgts[id].toFixed(0)+'%';
+  });
+  setTimeout(animBars,2000);
+}
+animBars();
+
+/* ── WAVE ── */
+const wc=document.getElementById('waveCanvas');
+const wctx=wc.getContext('2d');
+let wPh=0;
+function drawWave(){
+  wctx.clearRect(0,0,228,36);
+  wctx.beginPath();
+  for(let x=0;x<228;x++){
+    const y=18+Math.sin(x*.09+wPh)*6+Math.sin(x*.17+wPh*1.3)*3+Math.sin(x*.3+wPh*.8)*1.5;
+    x===0?wctx.moveTo(x,y):wctx.lineTo(x,y);
+  }
+  wctx.strokeStyle='rgba(59,130,246,0.45)';wctx.lineWidth=1.5;wctx.stroke();
+  wPh+=.04;requestAnimationFrame(drawWave);
+}
+drawWave();
+
+/* ── RADAR ── */
+const rc=document.getElementById('radarCanvas');
+const rctx=rc.getContext('2d');
+let rAngle=0;
+const rdots=Array.from({length:5},()=>({r:Math.random()*42+5,a:Math.random()*Math.PI*2,life:Math.random()*2}));
+function drawRadar(){
+  rctx.clearRect(0,0,110,110);
+  const cx=55,cy=55;
+  [14,28,42,52].forEach(r=>{
+    rctx.beginPath();rctx.arc(cx,cy,r,0,Math.PI*2);
+    rctx.strokeStyle='rgba(255,255,255,0.05)';rctx.lineWidth=.8;rctx.stroke();
+  });
+  ['rgba(255,255,255,0.04)','rgba(255,255,255,0.04)'].forEach((c,i)=>{
+    rctx.beginPath();
+    if(i===0){rctx.moveTo(cx,3);rctx.lineTo(cx,107)}
+    else{rctx.moveTo(3,cy);rctx.lineTo(107,cy)}
+    rctx.strokeStyle=c;rctx.lineWidth=.8;rctx.stroke();
+  });
+  rctx.save();rctx.translate(cx,cy);rctx.rotate(rAngle);
+  const sg=rctx.createLinearGradient(0,0,53,0);
+  sg.addColorStop(0,'rgba(59,130,246,0.25)');
+  sg.addColorStop(1,'transparent');
+  rctx.beginPath();rctx.moveTo(0,0);rctx.arc(0,0,53,-Math.PI*.12,0);rctx.closePath();
+  rctx.fillStyle=sg;rctx.fill();
+  rctx.beginPath();rctx.moveTo(0,0);rctx.lineTo(53,0);
+  rctx.strokeStyle='rgba(59,130,246,0.6)';rctx.lineWidth=1;rctx.stroke();
+  rctx.restore();
+  rAngle+=.04;
+  rdots.forEach(d=>{
+    d.life+=.012;
+    if(d.life>3){d.life=0;d.r=Math.random()*46+5;d.a=Math.random()*Math.PI*2}
+    const a=Math.sin(d.life/3*Math.PI);
+    rctx.beginPath();rctx.arc(cx+Math.cos(d.a)*d.r,cy+Math.sin(d.a)*d.r,2,0,Math.PI*2);
+    rctx.fillStyle=`rgba(59,130,246,${a*.8})`;rctx.fill();
+  });
+  requestAnimationFrame(drawRadar);
+}
+drawRadar();
+
+/* ── CLOCK ── */
+const startTime=Date.now();
+function updateClock(){
+  const now=new Date();
+  const h=String(now.getHours()).padStart(2,'0');
+  const m=String(now.getMinutes()).padStart(2,'0');
+  const s=String(now.getSeconds()).padStart(2,'0');
+  const t=`${h}:${m}:${s}`;
+  ['headerClock','inputClock','footerClock'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=t});
+  const bc=document.getElementById('bigClock');if(bc)bc.textContent=`${h}:${m}`;
+  const bd=document.getElementById('bigDate');
+  if(bd){
+    const days=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    bd.textContent=`${days[now.getDay()]} · ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
+  const diff=Math.floor((Date.now()-startTime)/1000);
+  const ut=document.getElementById('uptime');
+  if(ut)ut.textContent=String(Math.floor(diff/3600)).padStart(2,'0')+':'+String(Math.floor((diff%3600)/60)).padStart(2,'0')+':'+String(diff%60).padStart(2,'0');
+  const lat=document.getElementById('netLat');if(lat)lat.textContent=Math.floor(Math.random()*20+8)+'ms';
+  const pkt=document.getElementById('netPkt');if(pkt)pkt.textContent=(Math.floor(Math.random()*500)+8000).toLocaleString();
+}
+setInterval(updateClock,1000);updateClock();
+
+/* ── WEATHER ── */
+const ws=[{t:'27',d:'PARTLY CLOUDY · HUMID'},{t:'31',d:'CLEAR SKIES · OPTIMAL'},{t:'24',d:'OVERCAST · COOL'}];
+const w=ws[Math.floor(Math.random()*ws.length)];
+document.getElementById('tempVal').textContent=w.t;
+document.getElementById('weatherDesc').textContent=w.d;
+
+/* ── IDLE RING ── */
+function setRing(show){document.getElementById('idle-ring').style.display=show?'flex':'none'}
+setRing(document.querySelectorAll('.msg').length===0);
+
+/* ── LOG ── */
+function addLog(msg){
+  const now=new Date();
+  const t=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const list=document.getElementById('logList');
+  const div=document.createElement('div');div.className='log-entry';
+  div.innerHTML=`<span class="log-t">${t}</span><span class="log-m">${msg}</span>`;
+  list.appendChild(div);list.scrollTop=list.scrollHeight;
+  while(list.children.length>14)list.removeChild(list.firstChild);
+}
+
+/* ── CHAT ── */
+function scrollBot(){const c=document.getElementById('chat-scroll');c.scrollTop=c.scrollHeight}
+window.onload=()=>scrollBot();
+function handleKey(e){if(e.key==='Enter')sendMsg()}
+
+function addMsg(role,content){
+  const box=document.getElementById('chat-scroll');
+  const safe=escHtml(content);
+  if(role==='user'){
+    box.innerHTML+=`<div class="msg user"><div class="bubble">${safe}</div></div>`;
+  } else {
+    box.innerHTML+=`<div class="msg alfred"><div class="alfred-avatar">A</div><div class="bubble">${safe}</div></div>`;
+  }
+  scrollBot();
+}
+function escHtml(t){const d=document.createElement('div');d.appendChild(document.createTextNode(t));return d.innerHTML}
+
+function sendMsg(){
+  const inp=document.getElementById('userInput');
+  const btn=document.getElementById('sendBtn');
+  const msg=inp.value.trim();if(!msg)return;
+  setRing(false);
+  addMsg('user',msg);addLog('User: '+msg.slice(0,30)+(msg.length>30?'…':''));
+  inp.value='';inp.disabled=true;btn.disabled=true;
+  document.getElementById('typing').style.display='block';scrollBot();
+  fetch('/send/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})})
+    .then(r=>r.json())
+    .then(data=>{
+      document.getElementById('typing').style.display='none';
+      inp.disabled=false;btn.disabled=false;
+      const reply=data.reply||data.error;
+      addMsg('alfred',reply);speakAlfred(reply);inp.focus();
+      addLog('Alfred: '+reply.slice(0,30)+(reply.length>30?'…':''));
+    })
+    .catch(()=>{
+      document.getElementById('typing').style.display='none';
+      inp.disabled=false;btn.disabled=false;
+      addMsg('alfred','My sincerest apologies, Master Prajjwal. A technical difficulty has arisen.');
+    });
+}
+
+function clearChat(){
+  if(!confirm('Shall I clear all records, Master Prajjwal?'))return;
+  fetch('/clear/',{method:'POST'}).then(()=>location.reload());
+}
+
+/* ── SPEECH ── */
+function speakAlfred(text){
+  if(!('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(text.replace(/[^\x00-\x7F]/g,''));
+  const voices=window.speechSynthesis.getVoices();
+  const v=voices.find(v=>v.lang==='en-GB')||voices.find(v=>v.lang.startsWith('en'))||null;
+  if(v)utt.voice=v;
+  utt.lang='en-GB';utt.rate=0.82;utt.pitch=0.75;utt.volume=1;
+  document.getElementById('stopBtn').classList.add('show');
+  utt.onend=()=>document.getElementById('stopBtn').classList.remove('show');
+  window.speechSynthesis.speak(utt);
+}
+function stopSpeak(){window.speechSynthesis.cancel();document.getElementById('stopBtn').classList.remove('show')}
+if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>{};
+
+/* ── VOICE INPUT ── */
+let recog=null,listening=false;
+if('webkitSpeechRecognition' in window||'SpeechRecognition' in window){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recog=new SR();recog.lang='en-IN';recog.interimResults=true;recog.continuous=false;
+  recog.onstart=()=>{
+    listening=true;
+    document.getElementById('micBtn').classList.add('listening');
+    document.getElementById('micBtn').textContent='🔴';
+    document.getElementById('vbar').classList.add('show');
+  };
+  recog.onresult=(e)=>{
+    let t='';
+    for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;
+    document.getElementById('userInput').value=t;
+    if(e.results[e.results.length-1].isFinal)
+      document.getElementById('vbar').textContent='◈  RECEIVED: '+t.toUpperCase();
+  };
+  recog.onend=()=>{
+    listening=false;
+    document.getElementById('micBtn').classList.remove('listening');
+    document.getElementById('micBtn').textContent='🎤';
+    setTimeout(()=>{document.getElementById('vbar').classList.remove('show');document.getElementById('vbar').textContent='◈ VOICE COMMAND ACTIVE...'},1500);
+    const m=document.getElementById('userInput').value.trim();
+    if(m)setTimeout(()=>sendMsg(),500);
+  };
+  recog.onerror=()=>{
+    listening=false;
+    document.getElementById('micBtn').classList.remove('listening');
+    document.getElementById('micBtn').textContent='🎤';
+    document.getElementById('vbar').textContent='◈  NOT RECEIVED';
+    setTimeout(()=>document.getElementById('vbar').classList.remove('show'),2000);
+  };
+}
+function toggleVoice(){
+  if(!recog){alert('Chrome required for voice!');return}
+  if(listening)recog.stop();
+  else{window.speechSynthesis.cancel();recog.start()}
+}
+</script>
+</body>
+</html>
